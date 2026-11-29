@@ -17,16 +17,26 @@
 
 ## 설치
 
-1. [Homebrew](https://brew.sh)가 없다면 먼저 설치한다. 그다음 터미널에서 한 줄을 실행한다.
+### Homebrew (권장)
 
-   ```sh
-   brew install ffmpeg ab-av1
-   ```
+[Homebrew](https://brew.sh)가 있다면 터미널에 한 줄이면 된다. 앱과 필요한 ffmpeg·ab-av1이 함께 설치된다.
 
+```sh
+brew install --cask dunn-kim/tap/magic-clip
+```
+
+업데이트는 `brew upgrade --cask magic-clip`.
+
+### DMG
+
+1. 터미널에서 의존 도구를 설치한다: `brew install ffmpeg ab-av1`
 2. [Releases](https://github.com/Dunn-Kim/magic-clip/releases/latest)에서 `Magic-Clip-버전.dmg`를 받아 열고, `Magic Clip`을 `Applications` 폴더로 끌어다 놓는다.
-3. 처음 열 때 "열 수 없음" 경고가 뜨면 닫고, **시스템 설정 → 개인정보 보호 및 보안**에서 맨 아래 **"그래도 열기"**를 누른다. 한 번만 하면 된다.
 
-3번은 앱이 Apple 공증을 받지 않아서 생긴다(공증에는 연 99달러 개발자 계정이 필요하다). 터미널이 편하다면 대신 이렇게 해도 된다.
+### 처음 열 때
+
+어느 방법으로 설치하든 처음 열면 "열 수 없음" 경고가 뜬다. 경고를 닫고 **시스템 설정 → 개인정보 보호 및 보안**에서 맨 아래 **"그래도 열기"**를 누른다. 한 번만 하면 된다.
+
+앱이 Apple 공증을 받지 않아서 생기는 절차다(공증에는 연 99달러 개발자 계정이 필요하다). 터미널이 편하다면 대신 이렇게 해도 된다.
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Magic Clip.app"
