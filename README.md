@@ -1,6 +1,8 @@
 # Magic Clip
 
-해상도와 화질(VMAF 기준)을 유지하면서 영상 파일 용량을 줄이는 개인용 macOS 앱.
+해상도와 화질(VMAF 기준)을 유지하면서 영상 파일 용량을 줄이는 macOS 앱.
+
+저장 공간을 아끼고 싶은 모든 사람을 위해 공익 목적으로 만든 오픈소스 프로젝트다. 누구나 무료로 쓰고, 고치고, 다시 배포할 수 있다.
 
 - 파일이나 폴더를 창에 끌어다 놓고 "시작"을 누르면 된다.
 - 결과는 원본 옆에 `이름-pressed.확장자`로 저장한다.
@@ -17,14 +19,24 @@
 ## 설치
 
 ```sh
+git clone https://github.com/Dunn-Kim/magic-clip.git && cd magic-clip
 brew install ffmpeg
 cargo install ab-av1
 ./scripts/bundle.sh && cp -R "Magic Clip.app" /Applications/
 ```
 
+Rust(`cargo`)가 없으면 ab-av1을 Homebrew로 설치하고 앱이 찾는 위치에 링크를 건다.
+
+```sh
+brew install ab-av1
+mkdir -p ~/.cargo/bin && ln -s /opt/homebrew/bin/ab-av1 ~/.cargo/bin/ab-av1
+```
+
+업데이트는 `git pull` 후 마지막 줄(`bundle.sh`와 복사)을 다시 실행한다. 앱을 처음 열 때 도구가 없거나 ffmpeg가 낮은 버전이면 창 위에 빨간 글씨로 알려 준다.
+
 앱은 `/opt/homebrew/bin/ffmpeg`, `/opt/homebrew/bin/ffprobe`, `~/.cargo/bin/ab-av1`을 그대로 호출한다. 다른 곳에 설치했다면 `Sources/MagicClipCore/Tools.swift`의 경로를 고친다.
 
-배포용 바이너리는 없다. 서명·공증하지 않은 개인용 앱이라 직접 빌드해서 쓴다.
+배포용 바이너리는 아직 없다. 서명·공증을 하지 않아 다른 Mac에서는 Gatekeeper가 막으므로, 소스에서 직접 빌드해서 쓴다.
 
 ## 사용법
 
@@ -66,6 +78,10 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift test                 # ffmpeg·ab-av1이 있으면 실제 인코딩 테스트도 돈다
 ./scripts/bundle.sh        # Magic Clip.app 생성. 버전은 이 스크립트의 Info.plist에 있다
 ```
+
+## 기여
+
+버그 제보, 기능 제안, 풀 리퀘스트 모두 환영한다. [Issues](https://github.com/Dunn-Kim/magic-clip/issues)에 남기거나 PR을 보내면 된다. 코드를 바꿨다면 `swift test`가 통과하는지 확인해 주길 바란다.
 
 ## 라이선스
 
