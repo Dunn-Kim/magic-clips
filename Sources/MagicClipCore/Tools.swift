@@ -1,18 +1,20 @@
 import Foundation
 
 /// 외부 도구(ffprobe·ab-av1·ffmpeg) 호출. 명령 인자와 출력 형식은 여기서만 다룬다.
-/// 개인용이라 번들하지 않고 Homebrew ffmpeg와 cargo ab-av1을 그대로 쓴다.
+/// 번들하지 않고 사용자가 설치한 Homebrew ffmpeg·ab-av1을 쓴다(ffmpeg는 Homebrew 라이브러리에 링크돼 있어 앱에 넣을 수 없다).
 public struct Tools: Sendable {
     var ffmpeg = URL(filePath: "/opt/homebrew/bin/ffmpeg")
     var ffprobe = URL(filePath: "/opt/homebrew/bin/ffprobe")
-    var abav1 = URL.homeDirectory.appending(path: ".cargo/bin/ab-av1")
+    /// `brew install ab-av1`을 먼저, 없으면 `cargo install ab-av1` 위치를 쓴다.
+    var abav1 = [URL(filePath: "/opt/homebrew/bin/ab-av1"), URL.homeDirectory.appending(path: ".cargo/bin/ab-av1")]
+        .first { FileManager.default.isExecutableFile(atPath: $0.path) } ?? URL(filePath: "/opt/homebrew/bin/ab-av1")
 
     public init() {}
 
     /// 실행할 수 없는 이유. 문제가 없으면 nil.
     public func problem() async -> String? {
         for tool in [ffmpeg, ffprobe, abav1] where !FileManager.default.isExecutableFile(atPath: tool.path) {
-            return "\(tool.path) 없음 (brew install ffmpeg, cargo install ab-av1)"
+            return "\(tool.path) 없음. 터미널에서 설치하세요: brew install ffmpeg ab-av1"
         }
         let text = (try? await run(ffmpeg, ["-hide_banner", "-version"]).text) ?? ""
         guard let version = ffmpegVersion(text) else { return "ffmpeg 버전 확인 불가" }

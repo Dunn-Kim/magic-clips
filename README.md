@@ -12,31 +12,41 @@
 ## 요구 사항
 
 - Apple Silicon Mac, macOS 27 이상
-- Xcode (빌드용. SwiftUI 매크로 플러그인이 Command Line Tools에 없다)
-- ffmpeg 8.1 이상 (`libsvtav1`, `libvmaf` 포함. 9.1에서 테스트)
+- ffmpeg 8.1 이상 (`libsvtav1`, `libvmaf` 포함. Homebrew 9.1에서 테스트)
 - ab-av1 (목표 VMAF를 만족하는 품질값 탐색)
 
 ## 설치
 
+1. [Homebrew](https://brew.sh)가 없다면 먼저 설치한다. 그다음 터미널에서 한 줄을 실행한다.
+
+   ```sh
+   brew install ffmpeg ab-av1
+   ```
+
+2. [Releases](https://github.com/Dunn-Kim/magic-clip/releases/latest)에서 `Magic-Clip-버전.dmg`를 받아 열고, `Magic Clip`을 `Applications` 폴더로 끌어다 놓는다.
+3. 처음 열 때 "열 수 없음" 경고가 뜨면 닫고, **시스템 설정 → 개인정보 보호 및 보안**에서 맨 아래 **"그래도 열기"**를 누른다. 한 번만 하면 된다.
+
+3번은 앱이 Apple 공증을 받지 않아서 생긴다(공증에는 연 99달러 개발자 계정이 필요하다). 터미널이 편하다면 대신 이렇게 해도 된다.
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Magic Clip.app"
+```
+
+도구가 없거나 ffmpeg가 낮은 버전이면 앱 창 위에 빨간 글씨로 설치 명령을 알려 준다(선택해서 복사할 수 있다).
+
+### 소스에서 빌드
+
+Xcode가 있어야 한다(SwiftUI 매크로 플러그인이 Command Line Tools에 없다).
+
 ```sh
 git clone https://github.com/Dunn-Kim/magic-clip.git && cd magic-clip
-brew install ffmpeg
-cargo install ab-av1
+brew install ffmpeg ab-av1
 ./scripts/bundle.sh && cp -R "Magic Clip.app" /Applications/
 ```
 
-Rust(`cargo`)가 없으면 ab-av1을 Homebrew로 설치하고 앱이 찾는 위치에 링크를 건다.
+업데이트는 `git pull` 후 마지막 줄을 다시 실행한다.
 
-```sh
-brew install ab-av1
-mkdir -p ~/.cargo/bin && ln -s /opt/homebrew/bin/ab-av1 ~/.cargo/bin/ab-av1
-```
-
-업데이트는 `git pull` 후 마지막 줄(`bundle.sh`와 복사)을 다시 실행한다. 앱을 처음 열 때 도구가 없거나 ffmpeg가 낮은 버전이면 창 위에 빨간 글씨로 알려 준다.
-
-앱은 `/opt/homebrew/bin/ffmpeg`, `/opt/homebrew/bin/ffprobe`, `~/.cargo/bin/ab-av1`을 그대로 호출한다. 다른 곳에 설치했다면 `Sources/MagicClipCore/Tools.swift`의 경로를 고친다.
-
-배포용 바이너리는 아직 없다. 서명·공증을 하지 않아 다른 Mac에서는 Gatekeeper가 막으므로, 소스에서 직접 빌드해서 쓴다.
+앱은 `/opt/homebrew/bin`의 ffmpeg·ffprobe·ab-av1을 호출한다(ab-av1은 `cargo install`로 깐 `~/.cargo/bin`도 찾는다). 다른 곳에 설치했다면 `Sources/MagicClipCore/Tools.swift`의 경로를 고친다.
 
 ## 사용법
 
@@ -77,6 +87,7 @@ mkdir -p ~/.cargo/bin && ln -s /opt/homebrew/bin/ab-av1 ~/.cargo/bin/ab-av1
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 swift test                 # ffmpeg·ab-av1이 있으면 실제 인코딩 테스트도 돈다
 ./scripts/bundle.sh        # Magic Clip.app 생성. 버전은 이 스크립트의 Info.plist에 있다
+./scripts/dmg.sh           # 배포용 Magic-Clip-버전.dmg 생성
 ```
 
 ## 기여

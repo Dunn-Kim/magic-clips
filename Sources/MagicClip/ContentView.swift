@@ -15,7 +15,7 @@ struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let problem = queue.toolProblem {
-                Text(problem).foregroundStyle(.red)
+                Text(problem).foregroundStyle(.red).textSelection(.enabled)  // 설치 명령을 복사할 수 있게
             }
             HStack {
                 Picker("모드", selection: $queue.mode) {
