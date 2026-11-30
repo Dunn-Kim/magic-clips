@@ -52,6 +52,13 @@ import Testing
     #expect(ffmpegVersion("ffmpeg version N-123-gabc") == nil)
 }
 
+@Test func detectsMissingFFmpegLibraries() {
+    let homebrew = "configuration: --prefix=/opt/homebrew/Cellar/ffmpeg/9.1 --enable-gpl --enable-libsvtav1 --enable-libvmaf"
+    #expect(missingLibraries(homebrew).isEmpty)
+    #expect(missingLibraries("configuration: --prefix=/opt/local --enable-libsvtav1") == ["libvmaf"])
+    #expect(missingLibraries("ffmpeg version 9.1") == ["libvmaf", "libsvtav1"])
+}
+
 @Test func discardedPacketsAreNotCounted() {
     #expect(packetSize("1234,K__") == 1234)
     #expect(packetSize("1234,_D_") == nil)

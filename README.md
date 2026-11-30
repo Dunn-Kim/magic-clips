@@ -11,7 +11,7 @@
 
 ## 요구 사항
 
-- Apple Silicon Mac, macOS 27 이상
+- Apple Silicon Mac, macOS 14 이상
 - ffmpeg 8.1 이상 (`libsvtav1`, `libvmaf` 포함. Homebrew 9.1에서 테스트)
 - ab-av1 (목표 VMAF를 만족하는 품질값 탐색)
 
@@ -42,7 +42,7 @@ brew install --cask dunn-kim/tap/magic-clip
 xattr -dr com.apple.quarantine "/Applications/Magic Clip.app"
 ```
 
-도구가 없거나 ffmpeg가 낮은 버전이면 앱 창 위에 빨간 글씨로 설치 명령을 알려 준다(선택해서 복사할 수 있다).
+도구가 없거나 ffmpeg가 낮은 버전이거나 `libvmaf`·`libsvtav1` 없이 빌드됐으면 앱 창 위에 빨간 글씨로 설치 명령을 알려 준다(선택해서 복사할 수 있다).
 
 ### 소스에서 빌드
 
@@ -56,7 +56,7 @@ brew install ffmpeg ab-av1
 
 업데이트는 `git pull` 후 마지막 줄을 다시 실행한다.
 
-앱은 `/opt/homebrew/bin`의 ffmpeg·ffprobe·ab-av1을 호출한다(ab-av1은 `cargo install`로 깐 `~/.cargo/bin`도 찾는다). 다른 곳에 설치했다면 `Sources/MagicClipCore/Tools.swift`의 경로를 고친다.
+앱은 ffmpeg·ab-av1을 `/opt/homebrew/bin`(Homebrew) → `/opt/local/bin`(MacPorts) → `/usr/local/bin` → `~/.cargo/bin`(`cargo install`) 순서로 찾는다. ffprobe는 ffmpeg와 같은 폴더의 것을 쓴다. 다른 곳에 설치했다면 `Sources/MagicClipCore/Tools.swift`의 `binDir`에 경로를 더한다.
 
 ## 사용법
 

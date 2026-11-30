@@ -30,6 +30,7 @@ final class PipelineTests {
         try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".part") }
     }
 
+    @available(macOS 15, *)  // Mutex. 앱 하한(14)과 달리 테스트만 15를 요구한다.
     @Test func fastModeKeepsRotationCoverArtAndDates() async throws {
         let plain = try await clip("plain.mp4")
         let cover = dir.appending(path: "cover.png")

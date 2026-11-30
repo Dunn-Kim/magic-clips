@@ -3,11 +3,10 @@ import Foundation
 /// 외부 도구(ffprobe·ab-av1·ffmpeg) 호출. 명령 인자와 출력 형식은 여기서만 다룬다.
 /// 번들하지 않고 사용자가 설치한 Homebrew ffmpeg·ab-av1을 쓴다(ffmpeg는 Homebrew 라이브러리에 링크돼 있어 앱에 넣을 수 없다).
 public struct Tools: Sendable {
-    var ffmpeg = URL(filePath: "/opt/homebrew/bin/ffmpeg")
-    var ffprobe = URL(filePath: "/opt/homebrew/bin/ffprobe")
-    /// `brew install ab-av1`을 먼저, 없으면 `cargo install ab-av1` 위치를 쓴다.
-    var abav1 = [URL(filePath: "/opt/homebrew/bin/ab-av1"), URL.homeDirectory.appending(path: ".cargo/bin/ab-av1")]
-        .first { FileManager.default.isExecutableFile(atPath: $0.path) } ?? URL(filePath: "/opt/homebrew/bin/ab-av1")
+    /// ab-av1은 PATH 맨 앞(ffmpeg 폴더)에서 ffprobe를 찾으므로 둘이 함께 있는 폴더를 쓴다.
+    var ffmpeg = binDir(with: "ffmpeg", "ffprobe").appending(path: "ffmpeg")
+    var ffprobe = binDir(with: "ffmpeg", "ffprobe").appending(path: "ffprobe")
+    var abav1 = binDir(with: "ab-av1").appending(path: "ab-av1")
 
     public init() {}
 
@@ -19,7 +18,11 @@ public struct Tools: Sendable {
         let text = (try? await run(ffmpeg, ["-hide_banner", "-version"]).text) ?? ""
         guard let version = ffmpegVersion(text) else { return "ffmpeg 버전 확인 불가" }
         // HDR 메타데이터 자동 전달(7.0), VT 소수 품질값(8.1) 등이 버전에 묶여 있다.
-        return version >= (8, 1) ? nil : "ffmpeg \(version.0).\(version.1): 8.1 이상 필요"
+        // Homebrew 폴더를 먼저 찾으므로, 다른 곳의 ffmpeg가 모자라도 이 명령으로 해결된다. 설치된 구버전은 업그레이드한다.
+        let fix = "터미널에서 설치하세요: brew install ffmpeg"
+        guard version >= (8, 1) else { return "ffmpeg \(version.0).\(version.1): 8.1 이상 필요. \(fix)" }
+        let missing = missingLibraries(text)
+        return missing.isEmpty ? nil : "\(ffmpeg.path)에 \(missing.joined(separator: "·")) 없음. \(fix)"
     }
 
     func probe(_ url: URL) async throws -> Probe {
@@ -90,6 +93,22 @@ func packetSize(_ line: String) -> Int64? {
     let fields = line.split(separator: ",", omittingEmptySubsequences: false)
     guard fields.count > 1, !fields[1].contains("D") else { return nil }
     return Int64(fields[0])
+}
+
+/// Homebrew(Apple Silicon) → MacPorts → /usr/local(수동 설치) → `cargo install` 순서로, `names`가 모두 실행 파일로 있는 첫 폴더.
+/// 없으면 Homebrew 폴더를 돌려줘 `problem()`이 그 경로로 설치를 안내한다. 버전은 보지 않고 먼저 찾은 것을 쓴다.
+private func binDir(with names: String...) -> URL {
+    let dirs = ["/opt/homebrew/bin", "/opt/local/bin", "/usr/local/bin"].map { URL(filePath: $0) }
+        + [URL.homeDirectory.appending(path: ".cargo/bin")]
+    return dirs.first { dir in
+        names.allSatisfy { FileManager.default.isExecutableFile(atPath: dir.appending(path: $0).path) }
+    } ?? dirs[0]
+}
+
+/// 품질 탐색(libvmaf)과 고압축 모드(libsvtav1)에 필요하지만 `ffmpeg -version`의 빌드 구성에 없는 라이브러리.
+/// Homebrew가 아닌 ffmpeg는 빠져 있을 수 있어, 파일마다 탐색이 실패하기 전에 시작 화면에서 알린다.
+func missingLibraries(_ versionText: String) -> [String] {
+    ["libvmaf", "libsvtav1"].filter { !versionText.contains("--enable-\($0)") }
 }
 
 func ffmpegVersion(_ text: String) -> (Int, Int)? {
