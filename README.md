@@ -85,7 +85,7 @@ brew install ffmpeg ab-av1
 ## 한계
 
 - VMAF 96은 검증된 "눈으로 구분 불가" 기준이 아니다. 자기 콘텐츠로 원본과 비교해 보고 조정할 것 (`Sources/MagicClipCore/Encoding.swift`의 `minVMAF`).
-- HDR·Dolby Vision 파일은 품질 검증 수단이 없어 처리하지 않는다.
+- HDR(PQ·HLG)·Dolby Vision 파일은 처리하지 않는다. SDR용 VMAF는 HDR에서 의미 있는 값을 내지 않고, HDR-VMAF는 아직 libvmaf 정식 릴리스와 Homebrew 빌드(zimg 필요)에 없다. 들어오면 고압축 모드부터 지원할 계획이다(삼성 HDR10+의 동적 메타데이터는 빠지고 HDR10 정적 메타데이터는 남는다).
 - MOV 입력의 커버 아트는 ffmpeg mov muxer가 쓰지 못해 검증에서 실패하고 원본이 유지된다.
 - 디스크 공간 검사는 파일별이다. 두 파일을 함께 처리하다 공간이 모자라면 한쪽이 실패하고 원본은 그대로 남는다.
 

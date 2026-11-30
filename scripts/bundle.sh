@@ -21,8 +21,8 @@ cat > "$app/Contents/Info.plist" <<'EOF'
     <key>CFBundleIdentifier</key><string>local.magic-clip</string>
     <key>CFBundleName</key><string>Magic Clip</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.2</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.1.3</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict>
 </plist>
