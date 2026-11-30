@@ -30,7 +30,7 @@ brew install --cask dunn-kim/tap/magic-clip
 ### DMG
 
 1. 터미널에서 의존 도구를 설치한다: `brew install ffmpeg ab-av1`
-2. [Releases](https://github.com/Dunn-Kim/magic-clip/releases/latest)에서 `Magic-Clip-버전.dmg`를 받아 열고, `Magic Clip`을 `Applications` 폴더로 끌어다 놓는다.
+2. [Releases](https://github.com/Dunn-Kim/magic-clips/releases/latest)에서 `Magic-Clip-버전.dmg`를 받아 열고, `Magic Clip`을 `Applications` 폴더로 끌어다 놓는다.
 
 ### 처음 열 때
 
@@ -49,7 +49,7 @@ xattr -dr com.apple.quarantine "/Applications/Magic Clip.app"
 Xcode가 있어야 한다(SwiftUI 매크로 플러그인이 Command Line Tools에 없다).
 
 ```sh
-git clone https://github.com/Dunn-Kim/magic-clip.git && cd magic-clip
+git clone https://github.com/Dunn-Kim/magic-clips.git && cd magic-clips
 brew install ffmpeg ab-av1
 ./scripts/bundle.sh && cp -R "Magic Clip.app" /Applications/
 ```
@@ -102,7 +102,7 @@ swift test                 # ffmpeg·ab-av1이 있으면 실제 인코딩 테스
 
 ## 기여
 
-버그 제보, 기능 제안, 풀 리퀘스트 모두 환영한다. [Issues](https://github.com/Dunn-Kim/magic-clip/issues)에 남기거나 PR을 보내면 된다. 코드를 바꿨다면 `swift test`가 통과하는지 확인해 주길 바란다.
+버그 제보, 기능 제안, 풀 리퀘스트 모두 환영한다. [Issues](https://github.com/Dunn-Kim/magic-clips/issues)에 남기거나 PR을 보내면 된다. 코드를 바꿨다면 `swift test`가 통과하는지 확인해 주길 바란다.
 
 ## 라이선스
 
