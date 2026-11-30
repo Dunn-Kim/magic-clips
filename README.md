@@ -13,13 +13,12 @@
 
 - Apple Silicon Mac, macOS 14 이상
 - ffmpeg 8.1 이상 (`libsvtav1`, `libvmaf` 포함. Homebrew 9.1에서 테스트)
-- ab-av1 (목표 VMAF를 만족하는 품질값 탐색)
 
 ## 설치
 
 ### Homebrew (권장)
 
-[Homebrew](https://brew.sh)가 있다면 터미널에 한 줄이면 된다. 앱과 필요한 ffmpeg·ab-av1이 함께 설치된다.
+[Homebrew](https://brew.sh)가 있다면 터미널에 한 줄이면 된다. 앱과 필요한 ffmpeg가 함께 설치된다.
 
 ```sh
 brew install --cask dunn-kim/tap/magic-clip
@@ -29,7 +28,7 @@ brew install --cask dunn-kim/tap/magic-clip
 
 ### DMG
 
-1. 터미널에서 의존 도구를 설치한다: `brew install ffmpeg ab-av1`
+1. 터미널에서 ffmpeg를 설치한다: `brew install ffmpeg`
 2. [Releases](https://github.com/Dunn-Kim/magic-clips/releases/latest)에서 `Magic-Clip-버전.dmg`를 받아 열고, `Magic Clip`을 `Applications` 폴더로 끌어다 놓는다.
 
 ### 처음 열 때
@@ -50,13 +49,13 @@ Xcode가 있어야 한다(SwiftUI 매크로 플러그인이 Command Line Tools�
 
 ```sh
 git clone https://github.com/Dunn-Kim/magic-clips.git && cd magic-clips
-brew install ffmpeg ab-av1
+brew install ffmpeg
 ./scripts/bundle.sh && cp -R "Magic Clip.app" /Applications/
 ```
 
 업데이트는 `git pull` 후 마지막 줄을 다시 실행한다.
 
-앱은 ffmpeg·ab-av1을 `/opt/homebrew/bin`(Homebrew) → `/opt/local/bin`(MacPorts) → `/usr/local/bin` → `~/.cargo/bin`(`cargo install`) 순서로 찾는다. ffprobe는 ffmpeg와 같은 폴더의 것을 쓴다. 다른 곳에 설치했다면 `Sources/MagicClipCore/Tools.swift`의 `binDir`에 경로를 더한다.
+앱은 ffmpeg·ffprobe가 함께 있는 폴더를 `/opt/homebrew/bin`(Homebrew) → `/opt/local/bin`(MacPorts) → `/usr/local/bin` 순서로 찾는다. 다른 곳에 설치했다면 `Sources/MagicClipCore/Tools.swift`의 `binDir`에 경로를 더한다.
 
 ## 사용법
 
@@ -66,7 +65,7 @@ brew install ffmpeg ab-av1
 4. "기록 지우기"는 끝난 항목을 목록에서만 지운다. 파일은 건드리지 않는다.
 5. 창을 닫아도(빨간 X, ⌘W) 앱은 메뉴 막대 아이콘으로 남아 작업을 계속한다. 아이콘을 누르면 진행 상황과 "창 열기"·"종료"가 나온다. 완전히 끝내려면 ⌘Q나 메뉴 막대의 "종료"를 쓴다. 진행 중인 작업은 취소하고 임시 파일을 지운 뒤 종료한다.
 
-언어는 창이 열려 있을 때 Magic Clip → 설정…(⌘,)에서 시스템 설정·한국어·English 중에 고른다. 앱을 다시 열면 적용된다. 시스템 설정 → 일반 → 언어 및 지역의 앱별 언어와 같은 값이다. 한국어·영어가 아닌 시스템 언어에서는 영어로 보인다.
+설정(창이 열려 있을 때 Magic Clip → 설정…, ⌘,)에서 CPU 사용 한도(70%·50%·25%, 기본 70%)를 정할 수 있다. 모든 코어를 계속 채워 Mac이 버벅이지 않도록 70%를 넘지 않는다. 처리 중인 파일에는 다음 파일부터 적용된다. 언어(시스템 설정·한국어·English)도 여기서 고르며, 앱을 다시 열면 적용된다. 시스템 설정 → 일반 → 언어 및 지역의 앱별 언어와 같은 값이다. 한국어·영어가 아닌 시스템 언어에서는 영어로 보인다.
 
 | 모드 | 인코더 | 비고 |
 |---|---|---|
@@ -78,7 +77,7 @@ brew install ffmpeg ab-av1
 ## 동작
 
 1. **분석**: ffprobe로 스트림을 읽는다. 다음은 스킵한다: HDR(PQ/HLG), Dolby Vision, 비디오 스트림이 1개가 아닌 파일, 알 수 없는 스트림, 이름이 `-pressed`로 끝나는 파일(이미 압축한 결과물).
-2. **탐색**: `ab-av1 crf-search`로 샘플(12분마다 20초)의 평균 VMAF v1(4프레임마다 계산) ≥ 96(목표 95 + 마진 1)을 만족하는 가장 압축된 값을 찾는다.
+2. **탐색**: 샘플(12분마다 20초, 짧은 영상은 전체)의 평균 VMAF v1(4프레임마다 계산) ≥ 96(목표 95 + 마진 1)을 만족하는 가장 압축된 값을 보간 이분 탐색으로 찾는다. 규칙은 [ab-av1](https://github.com/alexheretic/ab-av1) crf-search와 같지만, 품질값마다 ffmpeg 한 번으로 인코딩과 VMAF를 동시에 돌리고(loopback decoder) 원본은 VideoToolbox로 디코드해서 CPU가 쉬는 구간 없이 더 빨리 끝난다.
 3. **크기 기준**: 비디오 외 스트림은 그대로라고 보고 파일 전체 크기를 예측한다. 원본의 85%를 넘으면 인코딩하지 않는다.
 4. **인코딩**: 비디오만 재인코딩하고 오디오·자막·챕터·첨부·커버 아트는 copy한다. 컨테이너는 입력과 같다(MOV+AV1만 MP4, MP4/MOV가 아닌 입력은 MKV). 데이터 스트림(타임코드 등)은 버리고 결과에 표시한다.
 5. **검증**: 전체 디코드 오류, 화면상 해상도(회전 반영), 프레임 수, 길이(±2초), 스트림 수, 실제 크기 ≤ 85%를 확인한다. 통과하면 임시 파일을 최종 이름으로 바꾸고 원본의 생성·수정 날짜를 복사한 뒤, 토글이 켜져 있으면 원본을 휴지통으로 옮긴다.
@@ -98,10 +97,12 @@ brew install ffmpeg ab-av1
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-swift test                 # ffmpeg·ab-av1이 있으면 실제 인코딩 테스트도 돈다
+swift test                 # ffmpeg가 있으면 실제 인코딩 테스트도 돈다
 ./scripts/bundle.sh        # Magic Clip.app 생성. 버전은 이 스크립트의 Info.plist에 있다
 ./scripts/dmg.sh           # 배포용 Magic-Clip-버전.dmg 생성
 ```
+
+코드 구조와 "무엇을 어디서 고치나"는 [AGENTS.md](AGENTS.md)에 있다.
 
 화면에 보이는 문자열은 소스 코드의 한국어가 키다. 새 문자열을 넣으면 `assets/en.lproj/Localizable.strings`에 영어 번역을 더한다. 빠지면 `bundle.sh`가 그 키를 출력하고 멈춘다(보간은 `%lld`·`%@` 같은 형식 지정자로 바뀐 형태).
 
@@ -113,4 +114,4 @@ swift test                 # ffmpeg·ab-av1이 있으면 실제 인코딩 테스
 
 [MIT](LICENSE). 저작권 표시와 라이선스 문구만 남기면 상업적 사용·수정·재배포 모두 자유롭다.
 
-Magic Clip은 ffmpeg·ab-av1을 포함하지 않고, 사용자가 설치한 실행 파일을 호출만 한다. 각 도구는 자기 라이선스를 따른다: ab-av1은 MIT, ffmpeg는 빌드 구성에 따라 LGPL 또는 GPL(Homebrew 빌드는 `--enable-gpl --enable-version3`이라 GPLv3). ffmpeg를 앱 안에 넣어 배포하려면 그 라이선스 의무를 따로 지켜야 한다.
+Magic Clip은 ffmpeg를 포함하지 않고, 사용자가 설치한 실행 파일을 호출만 한다. ffmpeg는 빌드 구성에 따라 LGPL 또는 GPL 라이선스를 따른다(Homebrew 빌드는 `--enable-gpl --enable-version3`이라 GPLv3). 품질 탐색 규칙은 ab-av1(MIT)을 참고해 옮겼다. ffmpeg를 앱 안에 넣어 배포하려면 그 라이선스 의무를 따로 지켜야 한다.

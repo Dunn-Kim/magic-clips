@@ -9,8 +9,10 @@ swift build -c release --product MagicClip \
 # 영어 번역이 빠진 문자열이 있으면 멈춘다. 영어 UI에 한국어가 섞여 배포되지 않게 한다.
 plutil -convert json -o .build/en-strings.json assets/en.lproj/Localizable.strings
 python3 - <<'PY'
-import glob, json, sys
-keys = {e["key"] for f in glob.glob(".build/locstrings/*.stringsdata") for e in json.load(open(f))["tables"].get("Localizable", [])}
+import glob, json, os, sys
+# 옮기거나 지운 소스 파일이 예전 빌드에 남긴 키는 세지 않는다(.stringsdata에 원본 경로가 들어 있다).
+data = [json.load(open(f)) for f in glob.glob(".build/locstrings/*.stringsdata")]
+keys = {e["key"] for d in data if os.path.exists(d["source"]) for e in d["tables"].get("Localizable", [])}
 if not keys:
     sys.exit("지역화 키를 뽑지 못함. .build/release를 지우고 다시 실행하세요")
 missing = sorted(keys - json.load(open(".build/en-strings.json")).keys())

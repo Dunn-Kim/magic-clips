@@ -1,10 +1,13 @@
-import MagicClipCore
+// 대기열: 파일 목록, 처리 상태, 작업 실행(동시 처리 수와 CPU 한도 적용).
+
 import Foundation
+import MagicClipCore
 import Observation
 import UniformTypeIdentifiers
 
-/// 압축에 성공하면 원본을 휴지통으로 옮길지(기본 켬). ContentView의 토글이 같은 키를 쓴다.
-let trashOriginalKey = "trashOriginal"
+/// 파일 선택 창에서 고를 수 있는 형식. 실제 처리 여부는 ffprobe 분석이 정한다.
+let videoTypes: [UTType] = [.movie, .video, .avi, .mpeg2TransportStream]
+    + ["mkv", "webm", "flv", "wmv"].compactMap { UTType(filenameExtension: $0) }
 
 /// 끌어다 놓은 파일 목록과 처리 상태.
 @MainActor @Observable
@@ -68,18 +71,22 @@ final class Queue {
             }
             // 빠름 모드의 하드웨어 인코딩은 CPU를 1코어쯤만 써서 두 파일을 함께 돌린다
             // (M3 Pro 실측: 인코딩 2개 동시 = 처리량 1.31배, 한쪽이 탐색·검증이면 남는 코어를 쓴다).
-            // SVT-AV1은 혼자서 모든 코어를 쓰므로 하나씩 한다.
+            // SVT-AV1은 혼자서 CPU 한도를 다 쓰므로 하나씩 한다.
             let mode = mode
             await withTaskGroup(of: Void.self) { group in
-                for _ in 0..<(mode == .fast ? 2 : 1) { group.addTask { await self.work(mode) } }
+                let workers = mode == .fast ? 2 : 1
+                for _ in 0..<workers { group.addTask { await self.work(mode, workers: workers) } }
             }
         }
     }
 
-    private func work(_ mode: Mode) async {
+    private func work(_ mode: Mode, workers: Int) async {
         while !Task.isCancelled, let index = items.firstIndex(where: \.pending) {
             items[index].pending = false
             let (id, url) = (items[index].id, items[index].url)
+            // 설정은 파일마다 읽어서, 처리 중에 바꾸면 다음 파일부터 적용된다.
+            var tools = tools
+            tools.threads = threadBudget(limitPercent: UserDefaults.standard.integer(forKey: cpuLimitKey), workers: workers)
             let outcome = await compress(url, mode: mode, tools: tools) { stage in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self.update(id) { $0.stage = stage } } }
             }

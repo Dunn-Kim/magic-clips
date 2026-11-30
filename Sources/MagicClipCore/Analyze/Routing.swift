@@ -1,6 +1,6 @@
-import Foundation
+// 파일을 인코딩할지, 한다면 어디로 낼지 정한다.
 
-/// 파일을 인코딩할지, 한다면 어디로 낼지 정한다.
+import Foundation
 
 enum Container: Equatable {
     case mkv, mp4, mov
@@ -69,8 +69,13 @@ func output(for input: URL, mode: Mode) -> (Container, URL) {
 }
 
 /// 키프레임 간격 = 10초.
-func gop(frameRate: String?) -> Int {
-    let parts = (frameRate ?? "").split(separator: "/").compactMap { Double($0) }
-    guard parts.count == 2, parts[0] > 0, parts[1] > 0 else { return 240 }
-    return Int((parts[0] / parts[1] * 10).rounded())
+func gop(frameRate rate: String?) -> Int {
+    frameRate(rate).map { Int(($0 * 10).rounded()) } ?? 240
+}
+
+/// ffprobe 분수 표기("30000/1001")의 초당 프레임 수. 모르면 nil.
+func frameRate(_ text: String?) -> Double? {
+    let parts = (text ?? "").split(separator: "/").compactMap { Double($0) }
+    guard parts.count == 2, parts[0] > 0, parts[1] > 0 else { return nil }
+    return parts[0] / parts[1]
 }

@@ -1,6 +1,6 @@
-import Foundation
+// 결과물을 받아들일지 정하는 기준.
 
-/// 결과물을 받아들일지 정하는 기준.
+import Foundation
 
 /// 결과 파일이 원본의 85%를 넘으면 원본을 유지한다.
 let maxSizeRatio = 0.85

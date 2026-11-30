@@ -44,7 +44,7 @@
 "비디오 스트림 %lld개" = "%lld video streams";
 "Dolby Vision (미지원)" = "Dolby Vision (not supported)";
 "HDR (미지원)" = "HDR (not supported)";
-"%@ 없음. 터미널에서 설치하세요: brew install ffmpeg ab-av1" = "%@ not found. Install in Terminal: brew install ffmpeg ab-av1";
+"%@ 없음. %@" = "%1$@ not found. %2$@";
 "ffmpeg 버전 확인 불가" = "Cannot determine the ffmpeg version";
 "터미널에서 설치하세요: brew install ffmpeg" = "Install in Terminal: brew install ffmpeg";
 "ffmpeg %lld.%lld: 8.1 이상 필요. %@" = "ffmpeg %lld.%lld: 8.1 or later required. %@";
@@ -56,3 +56,6 @@
 "길이 불일치" = "Duration mismatch";
 "%@ 스트림 수 불일치" = "%@ stream count mismatch";
 "커버 아트 수 불일치" = "Cover art count mismatch";
+"CPU 사용 한도" = "CPU limit";
+"%lld%% (코어 %lld개)" = "%lld%% (%lld cores)";
+"처리 중인 파일에는 다음 파일부터 적용됩니다" = "While a file is in progress, applies from the next file";

@@ -1,3 +1,5 @@
+// ffprobe JSON 모델: 스트림, 회전, 커버 아트·Dolby Vision 판별.
+
 import Foundation
 
 /// `ffprobe -show_format -show_streams -of json` 결과 중 Magic Clip이 쓰는 부분.
@@ -11,6 +13,8 @@ struct Probe: Decodable {
         var width: Int?
         var height: Int?
         var avgFrameRate: String?
+        var rFrameRate: String?
+        var pixFmt: String?
         var colorTransfer: String?
         var disposition: Disposition?
         var sideDataList: [SideData]?

@@ -1,3 +1,5 @@
+// 외부 프로세스 실행: 출력 수집, 실패 오류, 취소 시 프로세스 그룹 중단.
+
 import Foundation
 
 struct ToolError: LocalizedError {
@@ -23,10 +25,6 @@ extension Tools {
         let process = Process()
         process.executableURL = tool
         process.arguments = args
-        var env = ProcessInfo.processInfo.environment
-        // ab-av1은 ffmpeg/ffprobe를 PATH에서 찾는다.
-        env["PATH"] = ffmpeg.deletingLastPathComponent().path + ":" + (env["PATH"] ?? "/usr/bin:/bin")
-        process.environment = env
         process.standardInput = FileHandle.nullDevice
         let out = Pipe(), err = Pipe()
         process.standardOutput = out
@@ -65,7 +63,7 @@ extension Tools {
             return result
         } onCancel: {
             guard process.isRunning else { return }
-            // 자식(ab-av1이 띄운 ffmpeg)까지 멈추도록 프로세스 그룹에 보낸다.
+            // 자식 프로세스까지 멈추도록 프로세스 그룹에 보낸다.
             let pid = process.processIdentifier
             if getpgid(pid) == pid { kill(-pid, SIGINT) } else { process.interrupt() }
         }

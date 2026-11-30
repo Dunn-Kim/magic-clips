@@ -95,5 +95,5 @@ final class PipelineTests {
 
 let toolsInstalled: Bool = {
     let tools = Tools()
-    return [tools.ffmpeg, tools.ffprobe, tools.abav1].allSatisfy { FileManager.default.isExecutableFile(atPath: $0.path) }
+    return [tools.ffmpeg, tools.ffprobe].allSatisfy { FileManager.default.isExecutableFile(atPath: $0.path) }
 }()
