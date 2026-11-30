@@ -22,10 +22,11 @@ func vmafFilter(width: Int, height: Int, fps: Double, pixFmt: String?, threads: 
 
 /// 샘플 하나를 최종 인코딩과 같은 설정으로 인코딩하면서 그 결과를 곧바로 디코드해 VMAF를 낸다.
 /// 점수는 stderr의 "VMAF score:" 줄(info 로그)로 나온다.
-func measureArgs(sample: URL, encoded: URL, mode: Mode, quality: Int, gop: Int, filter: String, threads: Int?) -> [String] {
+/// `hwDecode`: 원본을 VideoToolbox로 디코드해 CPU를 아낀다. 결과가 소프트웨어 디코드와 같은 입력에서만 켠다.
+func measureArgs(sample: URL, encoded: URL, mode: Mode, quality: Int, gop: Int, filter: String, threads: Int?, hwDecode: Bool) -> [String] {
     ["-nostdin", "-hide_banner", "-nostats", "-v", "info", "-y"]
         + (threads.map { ["-filter_complex_threads", "\($0)"] } ?? [])
-        + decoderThreads(threads) + ["-hwaccel", "videotoolbox", "-i", sample.path, "-map", "0:v:0"]
+        + decoderThreads(threads) + (hwDecode ? ["-hwaccel", "videotoolbox"] : []) + ["-i", sample.path, "-map", "0:v:0"]
         + videoArgs(mode: mode, quality: Double(quality), gop: gop, threads: threads)
         + ["-an", "-f", "matroska", encoded.path]
         + decoderThreads(threads) + ["-dec", "0:0", "-filter_complex", filter, "-map", "[vmaf]", "-f", "null", "-"]

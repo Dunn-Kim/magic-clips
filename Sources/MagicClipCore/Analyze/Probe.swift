@@ -15,11 +15,15 @@ struct Probe: Decodable {
         var avgFrameRate: String?
         var rFrameRate: String?
         var pixFmt: String?
+        var colorRange: String?
         var colorTransfer: String?
         var disposition: Disposition?
         var sideDataList: [SideData]?
 
         var isAttachedPic: Bool { disposition?.attachedPic == 1 }
+        /// VideoToolbox 디코드 결과가 소프트웨어 디코드와 같아 VMAF가 바뀌지 않는 입력: 8비트 4:2:0 limited range.
+        /// 풀레인지(yuvj420p)와 10비트에서는 점수가 ±0.2–0.3 달라졌다(실측).
+        var hardwareDecodeMatchesSoftware: Bool { pixFmt == "yuv420p" && colorRange != "pc" }
         var isDolbyVision: Bool {
             sideDataList?.contains { $0.sideDataType == "DOVI configuration record" } ?? false
         }

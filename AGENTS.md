@@ -20,7 +20,7 @@ Sources/MagicClipCore/        UI 없음. 외부 도구는 ffmpeg·ffprobe만 호
   Search/     목표 VMAF를 만족하는 가장 압축된 품질값 찾기(판정·샘플·VMAF·실행)
   Encode/     인코더 인자(탐색과 최종 인코딩이 공유), 최종 인코딩 실행·진행률
   Verify/     결과 수락 기준(크기·프레임·해상도·스트림), 전체 디코드 검사
-  Tools/      도구 위치·버전, 프로세스 실행, ffprobe 호출, CPU 한도
+  Tools/      도구 위치·버전, 프로세스 실행(CPUGovernor에 등록), ffprobe 호출, CPU 한도
 Sources/MagicClip/            SwiftUI 앱
   App/        장면, 수명 주기(창 닫아도 메뉴 막대에 남음, 종료 전 정리)
   Model/      대기열(Queue), 설정 키
@@ -40,7 +40,7 @@ Sources/MagicClip/            SwiftUI 앱
 | 크기 기준(85%)·검증 항목 | `Verify/Verification.swift` |
 | HDR·DV 스킵, 출력 컨테이너·이름 | `Analyze/Routing.swift` |
 | ffmpeg 찾는 경로·최소 버전·필수 라이브러리 | `Tools/Tools.swift` |
-| CPU 한도(상한 70%) → 스레드 수 | `Tools/CPULimit.swift`, 설정 UI `Views/SettingsView.swift` |
+| CPU 한도(상한 70%) | 실제 상한 `Tools/CPUGovernor.swift`(CPU 시간 측정 + SIGSTOP/SIGCONT), 보조 스레드 수 `Tools/CPULimit.swift`, 설정 UI `Views/SettingsView.swift` |
 | 동시 처리 수, 원본 휴지통 이동 | `Model/Queue.swift` |
 | 창 닫기·종료 동작 | `App/AppDelegate.swift` |
 

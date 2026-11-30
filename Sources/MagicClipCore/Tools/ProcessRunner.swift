@@ -38,6 +38,8 @@ extension Tools {
             }
         }
         try process.run()
+        let pid = process.processIdentifier
+        await CPUGovernor.shared.add(pid)
 
         return try await withTaskCancellationHandler {
             async let errTail = tail(of: errChunks)
@@ -55,6 +57,7 @@ extension Tools {
             if let onLine, !outData.isEmpty { onLine(String(decoding: outData, as: UTF8.self)) }
             var status: Int32 = -1
             for await code in exit { status = code }
+            await CPUGovernor.shared.remove(pid)
             let result = RunResult(out: onLine == nil ? outData : Data(), err: await errTail, status: status)
             try Task.checkCancellation()
             if check, status != 0 {
@@ -63,9 +66,9 @@ extension Tools {
             return result
         } onCancel: {
             guard process.isRunning else { return }
-            // 자식 프로세스까지 멈추도록 프로세스 그룹에 보낸다.
-            let pid = process.processIdentifier
+            // 자식 프로세스까지 멈추도록 프로세스 그룹에 보낸다. CPUGovernor가 멈춰 둔 상태면 SIGINT를 못 받으니 깨운다.
             if getpgid(pid) == pid { kill(-pid, SIGINT) } else { process.interrupt() }
+            kill(pid, SIGCONT)
         }
     }
 }

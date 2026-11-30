@@ -1,4 +1,4 @@
-// CPU 사용 한도: 설정(%)을 파일당 스레드 수로, ffmpeg 디코더 스레드 인자.
+// CPU 사용 한도 설정값 해석과 스레드 수(보조 수단). 실제 상한은 CPUGovernor가 지킨다.
 
 import Foundation
 
@@ -8,8 +8,12 @@ public let maxCPULimit = 70
 /// 설정의 CPU 사용 한도(%)를 파일 하나가 쓸 스레드 수로 바꾼다. 동시에 처리하는 파일 수로 나눈다.
 /// 설정이 없거나(0) 상한을 넘으면 상한을 쓴다.
 public func threadBudget(limitPercent: Int, workers: Int, cores: Int = ProcessInfo.processInfo.activeProcessorCount) -> Int {
-    let percent = (1...maxCPULimit).contains(limitPercent) ? limitPercent : maxCPULimit
-    return max(1, cores * percent / 100 / max(1, workers))
+    max(1, cores * cpuLimitPercent(limitPercent) / 100 / max(1, workers))
+}
+
+/// 설정값(%)을 실제 한도로. 설정이 없거나(0) 상한을 넘으면 상한.
+func cpuLimitPercent(_ setting: Int) -> Int {
+    (1...maxCPULimit).contains(setting) ? setting : maxCPULimit
 }
 
 /// 디코더 스레드(입력 옵션이라 -i 앞에 둔다). 한도가 없으면 ffmpeg 기본값(코어 수)을 쓴다.

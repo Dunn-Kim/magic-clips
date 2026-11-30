@@ -59,3 +59,14 @@ private func steps(_ results: [(score: Float, percent: Double)], mode: Mode) -> 
     #expect(vmafScore(stderr) == 96.662397)
     #expect(vmafScore("no score") == nil)
 }
+
+/// 세로 영상은 회전을 반영한 크기로 VMAF 모델·업스케일을 고르고, HW 디코드는 8비트 limited range에서만 쓴다.
+@Test func vmafUsesDisplaySizeAndSafeHardwareDecode() throws {
+    let rotated = try #require(try fixture("rotated_mp4").videoStreams.first)
+    #expect(rotated.displaySize?[0] ?? 0 < rotated.displaySize?[1] ?? 0)
+    #expect(rotated.hardwareDecodeMatchesSoftware)
+    #expect(try fixture("hdr10_mkv").videoStreams.first?.hardwareDecodeMatchesSoftware == false)  // 10비트
+    let sample = URL(filePath: "/t/s.mkv"), out = URL(filePath: "/t/e.mkv")
+    #expect(measureArgs(sample: sample, encoded: out, mode: .fast, quality: 55, gop: 300, filter: "f", threads: nil, hwDecode: true).contains("-hwaccel"))
+    #expect(!measureArgs(sample: sample, encoded: out, mode: .fast, quality: 55, gop: 300, filter: "f", threads: nil, hwDecode: false).contains("-hwaccel"))
+}

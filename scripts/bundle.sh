@@ -4,7 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 # 컴파일러가 지역화 키(보간은 %lld 같은 형식 지정자로 바뀐 형태)를 .build/locstrings에 뽑는다.
-swift build -c release --product MagicClip \
+# 빌드도 CPU를 다 쓰지 않게 병렬 작업 수를 코어의 70%로 묶는다(앱의 CPU 상한과 같은 기준).
+swift build -c release --product MagicClip -j "$(( $(sysctl -n hw.ncpu) * 7 / 10 ))" \
     -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$PWD/.build/locstrings"
 # 영어 번역이 빠진 문자열이 있으면 멈춘다. 영어 UI에 한국어가 섞여 배포되지 않게 한다.
 plutil -convert json -o .build/en-strings.json assets/en.lproj/Localizable.strings

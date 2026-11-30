@@ -9,7 +9,9 @@ final class PipelineTests {
     let tools = Tools()
     let dir: URL
 
-    init() throws {
+    init() async throws {
+        // 테스트도 앱과 같은 CPU 한도로 돈다. 한도를 바꾸는 테스트가 있어도 다음 테스트가 시작할 때 되돌아온다.
+        await CPUGovernor.shared.setLimit(percent: maxCPULimit)
         dir = FileManager.default.temporaryDirectory.appending(path: "magic-clip-test-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
@@ -76,6 +78,34 @@ final class PipelineTests {
         let result = try await tools.probe(dir.appending(path: "movie-pressed.mkv"))
         #expect(result.count("subtitle") == 1)
         #expect(String(decoding: try await tools.run(tools.ffprobe, ["-v", "error", "-select_streams", "V:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", dir.appending(path: "movie-pressed.mkv").path]).out, as: UTF8.self).hasPrefix("av1"))
+    }
+
+    /// 모든 코어를 쓰는 x264 인코딩도 자식 CPU 사용률 평균이 한도(30%) 근처에 머문다.
+    @Test func governorKeepsChildrenUnderLimit() async throws {
+        await CPUGovernor.shared.setLimit(percent: 30)
+        func childCPU() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_CHILDREN, &usage)
+            return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
+        }
+        let (cpu0, start) = (childCPU(), Date())
+        try await tools.run(tools.ffmpeg, ["-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30",
+                                           "-t", "30", "-c:v", "libx264", "-preset", "veryfast", "-f", "null", "-"])
+        let usage = (childCPU() - cpu0) / (Date().timeIntervalSince(start) * Double(ProcessInfo.processInfo.activeProcessorCount))
+        #expect(usage < 0.3 * 1.25, "자식 CPU 사용률 \(usage)")
+    }
+
+    /// 멈춰 둔 사이에 취소해도 SIGINT를 받아 곧 끝난다.
+    @Test func cancelWorksWhileGoverned() async throws {
+        await CPUGovernor.shared.setLimit(percent: 25)
+        let tools = tools
+        let task = Task { try await tools.run(tools.ffmpeg, ["-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30",
+                                                             "-t", "60", "-c:v", "libx264", "-f", "null", "-"]) }
+        try await Task.sleep(for: .seconds(1.5))
+        let start = Date()
+        task.cancel()
+        _ = await task.result
+        #expect(Date().timeIntervalSince(start) < 3)
     }
 
     @Test func cancelStopsChildrenAndCleansUp() async throws {

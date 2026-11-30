@@ -29,3 +29,11 @@ import Testing
     #expect(svt.starts(with: ["-threads", "4", "-i"]) && svt.contains("-filter_threads"))
     #expect(svt.contains("scd=1:crf=31:tune=0:enable-variance-boost=1:enable-qm=1:qm-min=0:lp=4"))
 }
+
+@Test func governorShrinksOrGrowsWorkTowardLimit() {
+    #expect(nextWork(1, limit: 0.7, usage: 1) == 0.7)        // 다 쓰면 70%만 돌린다
+    #expect(nextWork(0.7, limit: 0.7, usage: 0.35) == 1)     // 밑돌면 늘린다(최대 1)
+    #expect(nextWork(1, limit: 0.7, usage: 20) == 0.05)      // 최소 5%
+    #expect(nextWork(0.3, limit: 0.7, usage: 0) == 1)        // 쉬는 중이면 막지 않는다
+    #expect(cpuLimitPercent(0) == 70 && cpuLimitPercent(50) == 50 && cpuLimitPercent(100) == 70)
+}

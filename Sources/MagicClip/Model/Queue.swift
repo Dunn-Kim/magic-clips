@@ -85,8 +85,10 @@ final class Queue {
             items[index].pending = false
             let (id, url) = (items[index].id, items[index].url)
             // 설정은 파일마다 읽어서, 처리 중에 바꾸면 다음 파일부터 적용된다.
+            let cpuLimit = UserDefaults.standard.integer(forKey: cpuLimitKey)
+            await CPUGovernor.shared.setLimit(percent: cpuLimit)
             var tools = tools
-            tools.threads = threadBudget(limitPercent: UserDefaults.standard.integer(forKey: cpuLimitKey), workers: workers)
+            tools.threads = threadBudget(limitPercent: cpuLimit, workers: workers)
             let outcome = await compress(url, mode: mode, tools: tools) { stage in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self.update(id) { $0.stage = stage } } }
             }
