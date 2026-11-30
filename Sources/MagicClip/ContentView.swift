@@ -7,7 +7,7 @@ let videoTypes: [UTType] = [.movie, .video, .avi, .mpeg2TransportStream]
     + ["mkv", "webm", "flv", "wmv"].compactMap { UTType(filenameExtension: $0) }
 
 struct ContentView: View {
-    @State private var queue = Queue()
+    @Bindable var queue: Queue
     @State private var showLossNote = false
     @State private var importing = false
     @AppStorage(trashOriginalKey) private var trashOriginal = true
@@ -121,11 +121,11 @@ private struct ItemRow: View {
 
     private var status: String {
         switch item.stage {
-        case .analyzing: "분석 중"
-        case .searching: "품질 탐색 중"
-        case .encoding(let progress): "인코딩 \(Int(progress.fraction * 100))%"
-        case .verifying: "검증 중"
-        case nil: item.summary ?? "대기"
+        case .analyzing: String(localized: "분석 중")
+        case .searching: String(localized: "품질 탐색 중")
+        case .encoding(let progress): String(localized: "인코딩 \(Int(progress.fraction * 100))%")
+        case .verifying: String(localized: "검증 중")
+        case nil: item.summary ?? String(localized: "대기")
         }
     }
 }
@@ -139,7 +139,7 @@ private struct SpeedMeter: View {
             Text([
                 progress.fps.map { "\(Int($0.rounded())) fps" },
                 progress.speed.map { String(format: "%.1f×", $0) },
-                progress.eta.map { "약 \(remaining($0)) 남음" },
+                progress.eta.map { String(localized: "약 \(remaining($0)) 남음") },
             ].compactMap { $0 }.joined(separator: " · "))
                 .monospacedDigit()
         } icon: {
@@ -161,20 +161,20 @@ private extension Mode {
     var lossNote: String {
         switch self {
         case .fast:
-            """
+            String(localized: """
             HEVC 하드웨어(VideoToolbox) 변환 시 손실
             • 손실 압축 재인코딩: 목표 VMAF 96(샘플 평균)이라 대부분 구분하기 어렵지만, 어두운 장면의 밴딩, 필름 입자·미세한 질감이 뭉개질 수 있습니다.
             • 하드웨어 인코더는 같은 화질에서 소프트웨어보다 파일이 커서, 이미 효율적인 원본은 절감 부족으로 건너뜁니다.
             • 타임코드 등 데이터 스트림은 빠집니다. 오디오·자막·챕터·커버 아트는 그대로입니다.
-            """
+            """)
         case .max:
-            """
+            String(localized: """
             AV1(SVT-AV1) 변환 시 손실
             • 손실 압축 재인코딩: 목표 VMAF 96(샘플 평균). AV1은 필름 입자·노이즈를 매끄럽게 만들고 어두운 영역의 디테일을 줄이는 경향이 있습니다.
             • 매우 느립니다. 4K 영화는 몇 시간 걸릴 수 있습니다.
             • M3 이전 Mac과 구형 기기는 AV1 하드웨어 재생을 못 해 QuickTime에서 열리지 않을 수 있습니다.
             • MOV 원본은 MP4로 저장되고, 타임코드 등 데이터 스트림은 빠집니다.
-            """
+            """)
         }
     }
 }

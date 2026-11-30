@@ -86,7 +86,7 @@ final class Queue {
             var summary = outcome.summary
             if case .done = outcome, UserDefaults.standard.object(forKey: trashOriginalKey) as? Bool ?? true {
                 let trashed = (try? FileManager.default.trashItem(at: url, resultingItemURL: nil)) != nil
-                summary += trashed ? ", 원본은 휴지통으로" : ", 원본 휴지통 이동 실패"
+                summary += trashed ? String(localized: ", 원본은 휴지통으로") : String(localized: ", 원본 휴지통 이동 실패")
             }
             update(id) {
                 $0.stage = nil
@@ -112,9 +112,9 @@ private extension Outcome {
         case .done(let before, let after, let note):
             let saved = 100 - Int((Double(after) / Double(before) * 100).rounded())
             let sizes = "\(before.formatted(.byteCount(style: .file))) → \(after.formatted(.byteCount(style: .file)))"
-            return "완료 −\(saved)% (\(sizes))" + (note.map { ", \($0)" } ?? "")
-        case .skipped(let reason): return "스킵: \(reason)"
-        case .failed(let reason): return "실패: \(reason)"
+            return String(localized: "완료 −\(saved)% (\(sizes))") + (note.map { ", \($0)" } ?? "")
+        case .skipped(let reason): return String(localized: "스킵: \(reason)")
+        case .failed(let reason): return String(localized: "실패: \(reason)")
         }
     }
 }

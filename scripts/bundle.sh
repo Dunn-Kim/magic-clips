@@ -3,7 +3,20 @@
 set -eu
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-swift build -c release --product MagicClip
+# 컴파일러가 지역화 키(보간은 %lld 같은 형식 지정자로 바뀐 형태)를 .build/locstrings에 뽑는다.
+swift build -c release --product MagicClip \
+    -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$PWD/.build/locstrings"
+# 영어 번역이 빠진 문자열이 있으면 멈춘다. 영어 UI에 한국어가 섞여 배포되지 않게 한다.
+plutil -convert json -o .build/en-strings.json assets/en.lproj/Localizable.strings
+python3 - <<'PY'
+import glob, json, sys
+keys = {e["key"] for f in glob.glob(".build/locstrings/*.stringsdata") for e in json.load(open(f))["tables"].get("Localizable", [])}
+if not keys:
+    sys.exit("지역화 키를 뽑지 못함. .build/release를 지우고 다시 실행하세요")
+missing = sorted(keys - json.load(open(".build/en-strings.json")).keys())
+if missing:
+    sys.exit("assets/en.lproj/Localizable.strings에 번역 없음:\n" + "\n".join(json.dumps(k, ensure_ascii=False) for k in missing))
+PY
 
 app="Magic Clip.app"
 rm -rf "$app"
@@ -11,11 +24,14 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/MagicClip" "$app/Contents/MacOS/"
 # 아이콘을 바꾸려면 scripts/make-icon.swift를 고치고 `swift scripts/make-icon.swift`로 다시 만든다.
 cp assets/AppIcon.icns "$app/Contents/Resources/"
+cp -R assets/*.lproj "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <!-- 한국어·영어 외 언어를 쓰는 사용자에게는 영어로 보인다. -->
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleExecutable</key><string>MagicClip</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>local.magic-clip</string>

@@ -13,16 +13,16 @@ public struct Tools: Sendable {
     /// 실행할 수 없는 이유. 문제가 없으면 nil.
     public func problem() async -> String? {
         for tool in [ffmpeg, ffprobe, abav1] where !FileManager.default.isExecutableFile(atPath: tool.path) {
-            return "\(tool.path) 없음. 터미널에서 설치하세요: brew install ffmpeg ab-av1"
+            return String(localized: "\(tool.path) 없음. 터미널에서 설치하세요: brew install ffmpeg ab-av1")
         }
         let text = (try? await run(ffmpeg, ["-hide_banner", "-version"]).text) ?? ""
-        guard let version = ffmpegVersion(text) else { return "ffmpeg 버전 확인 불가" }
+        guard let version = ffmpegVersion(text) else { return String(localized: "ffmpeg 버전 확인 불가") }
         // HDR 메타데이터 자동 전달(7.0), VT 소수 품질값(8.1) 등이 버전에 묶여 있다.
         // Homebrew 폴더를 먼저 찾으므로, 다른 곳의 ffmpeg가 모자라도 이 명령으로 해결된다. 설치된 구버전은 업그레이드한다.
-        let fix = "터미널에서 설치하세요: brew install ffmpeg"
-        guard version >= (8, 1) else { return "ffmpeg \(version.0).\(version.1): 8.1 이상 필요. \(fix)" }
+        let fix = String(localized: "터미널에서 설치하세요: brew install ffmpeg")
+        guard version >= (8, 1) else { return String(localized: "ffmpeg \(version.0).\(version.1): 8.1 이상 필요. \(fix)") }
         let missing = missingLibraries(text)
-        return missing.isEmpty ? nil : "\(ffmpeg.path)에 \(missing.joined(separator: "·")) 없음. \(fix)"
+        return missing.isEmpty ? nil : String(localized: "\(ffmpeg.path)에 \(missing.joined(separator: "·")) 없음. \(fix)")
     }
 
     func probe(_ url: URL) async throws -> Probe {
@@ -43,7 +43,7 @@ public struct Tools: Sendable {
     func search(_ input: URL, mode: Mode, gop: Int, tempDir: URL) async throws -> SearchResult {
         let result = try await run(abav1, searchArgs(input: input, mode: mode, gop: gop, tempDir: tempDir), check: false)
         guard let parsed = parseSearch(result.text) else {
-            throw ToolError(errorDescription: "품질 탐색 실패: \(result.lastErrorLine)")
+            throw ToolError(errorDescription: String(localized: "품질 탐색 실패: \(result.lastErrorLine)"))
         }
         return parsed
     }

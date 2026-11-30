@@ -9,7 +9,7 @@ struct RunResult {
     var err: String
     var status: Int32
     var text: String { String(decoding: out, as: UTF8.self) }
-    var lastErrorLine: String { err.split(separator: "\n").last.map(String.init) ?? "종료 코드 \(status)" }
+    var lastErrorLine: String { err.split(separator: "\n").last.map(String.init) ?? String(localized: "종료 코드 \(status)") }
 }
 
 extension Tools {

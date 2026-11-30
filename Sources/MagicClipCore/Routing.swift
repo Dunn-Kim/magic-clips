@@ -33,18 +33,18 @@ let outputSuffix = "-pressed"
 
 /// HDR·Dolby Vision은 MVP에서 품질 검증 수단이 없어 전부 스킵한다.
 func decide(_ probe: Probe, input: URL, mode: Mode) -> Decision {
-    if input.deletingPathExtension().lastPathComponent.hasSuffix(outputSuffix) { return .skip("Magic Clip 출력 파일") }
+    if input.deletingPathExtension().lastPathComponent.hasSuffix(outputSuffix) { return .skip(String(localized: "Magic Clip 출력 파일")) }
     let known: Set = ["video", "audio", "subtitle", "data", "attachment"]
     if probe.streams.contains(where: { !known.contains($0.codecType ?? "") }) {
-        return .skip("알 수 없는 스트림 타입")
+        return .skip(String(localized: "알 수 없는 스트림 타입"))
     }
     let videos = probe.videoStreams
     guard videos.count == 1, let video = videos.first else {
-        return .skip("비디오 스트림 \(videos.count)개")
+        return .skip(String(localized: "비디오 스트림 \(videos.count)개"))
     }
-    if video.isDolbyVision { return .skip("Dolby Vision (미지원)") }
+    if video.isDolbyVision { return .skip(String(localized: "Dolby Vision (미지원)")) }
     // HDR10+ 는 항상 PQ(smpte2084)라 이 검사에 함께 걸린다.
-    if ["smpte2084", "arib-std-b67"].contains(video.colorTransfer ?? "") { return .skip("HDR (미지원)") }
+    if ["smpte2084", "arib-std-b67"].contains(video.colorTransfer ?? "") { return .skip(String(localized: "HDR (미지원)")) }
     let (container, url) = output(for: input, mode: mode)
     return .encode(Job(
         videoIndex: video.index,

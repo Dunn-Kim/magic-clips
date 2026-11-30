@@ -46,13 +46,13 @@ public func compress(
         case .skip(let reason): return .skipped(reason)
         case .encode(let decided): job = decided
         }
-        if fm.fileExists(atPath: job.output.path) { return .skipped("출력 파일이 이미 있음") }
+        if fm.fileExists(atPath: job.output.path) { return .skipped(String(localized: "출력 파일이 이미 있음")) }
         let fileSize = try size(of: input)
         let free = try input.deletingLastPathComponent()
             .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
             .volumeAvailableCapacityForImportantUsage ?? 0
         // 결과가 원본의 85%를 넘으면 어차피 버리므로 그만큼만 있으면 된다.
-        if Double(free) < Double(fileSize) * maxSizeRatio { return .failed("디스크 공간 부족") }
+        if Double(free) < Double(fileSize) * maxSizeRatio { return .failed(String(localized: "디스크 공간 부족")) }
         // 원본 전체를 읽는 패킷 집계는 품질 탐색과 겹쳐 돌린다. 먼저 반환하면 자동으로 취소된다.
         async let packets = tools.videoPackets(input, stream: job.videoIndex)
 
@@ -61,12 +61,12 @@ public func compress(
         let quality: Double, videoPercent: Double
         switch try await tools.search(input, mode: mode, gop: job.gop, tempDir: temp) {
         case .found(let q, let percent): (quality, videoPercent) = (q, percent)
-        case .noSuitable: return .skipped("목표 화질을 \(Int(maxSizeRatio * 100))% 이하 크기로 낼 수 없음")
+        case .noSuitable: return .skipped(String(localized: "목표 화질을 \(Int(maxSizeRatio * 100))% 이하 크기로 낼 수 없음"))
         }
         let video = try await packets
         let predicted = predictedFileSize(fileSize: fileSize, videoBytes: video.bytes, videoPercent: videoPercent)
         guard passesSizeGate(predicted, original: fileSize) else {
-            return .skipped("예상 크기 \(percent(predicted, of: fileSize))%: 절감 부족")
+            return .skipped(String(localized: "예상 크기 \(percent(predicted, of: fileSize))%: 절감 부족"))
         }
 
         // 이름이 같은 두 입력(a.mkv, a.avi)이 동시에 돌아도 서로의 임시 파일을 덮어쓰지 않게 실행마다 다른 이름을 쓴다.
@@ -83,11 +83,11 @@ public func compress(
         let resultPackets = try await tools.videoPackets(partURL, stream: result.videoStreams.first?.index ?? 0)
         try await decodes
         if let problem = verify(original: probe, originalVideoPackets: video.count, output: result, outputVideoPackets: resultPackets.count) {
-            return .failed("검증 실패: \(problem)")
+            return .failed(String(localized: "검증 실패: \(problem)"))
         }
         let after = try size(of: partURL)
         guard passesSizeGate(after, original: fileSize) else {
-            return .skipped("결과 크기 \(percent(after, of: fileSize))%: 절감 부족")
+            return .skipped(String(localized: "결과 크기 \(percent(after, of: fileSize))%: 절감 부족"))
         }
 
         try fm.moveItem(at: partURL, to: job.output)
@@ -97,9 +97,9 @@ public func compress(
             [.creationDate: attributes[.creationDate], .modificationDate: attributes[.modificationDate]].compactMapValues { $0 },
             ofItemAtPath: job.output.path
         )
-        return .done(before: fileSize, after: after, note: job.dataStreams > 0 ? "데이터 스트림 \(job.dataStreams)개 제외" : nil)
+        return .done(before: fileSize, after: after, note: job.dataStreams > 0 ? String(localized: "데이터 스트림 \(job.dataStreams)개 제외") : nil)
     } catch {
-        return .failed(Task.isCancelled ? "취소됨" : error.localizedDescription)
+        return .failed(Task.isCancelled ? String(localized: "취소됨") : error.localizedDescription)
     }
 }
 
